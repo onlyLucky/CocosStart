@@ -406,9 +406,9 @@ assets/
 
 | 快捷键（Windows） | 快捷键（Mac） | 功能 |
 |--------|--------|------|
-| `Ctrl+Shift+F` | `Cmd+Shift+F` | 全局搜索（文件、组件、资源） |
-| `Ctrl+Shift+O` | `Cmd+Shift+O` | 快速打开场景 |
-| `Ctrl+Shift+R` | `Cmd+Shift+R` | 快速打开资源 |
+| `Ctrl+Shift+F` | `Cmd+Shift+F` | 对齐视图（将选中节点移动到场景视图中心） |
+| `Ctrl+P` | `Cmd+P` | 运行预览（在浏览器/模拟器中运行项目） |
+| `Ctrl+Shift+P` | `Cmd+Shift+P` | 刷新预览（刷新已打开的预览窗口） |
 | `Ctrl+1~9` | `Cmd+1~9` | 切换编辑器布局 |
 | `Ctrl+Shift+N` | `Cmd+Shift+N` | 新建节点（在选中节点下） |
 | `Alt+Click` | `Option+Click` | 在层级管理器中点击节点，场景视图聚焦该节点 |
@@ -481,7 +481,7 @@ assets/
 
 **2. 编辑器布局自定义**：拖动面板标签可自由组合工作区布局，布局完成后点击顶部菜单「面板 > 保存布局」可保存当前布局方案，方便在不同开发阶段（编码、UI 编辑、动画编辑）间快速切换。
 
-**3. 场景预览快捷键**：在编辑器中按 `Ctrl+P`（Mac: `Cmd+P`）可快速搜索并打开场景文件，按 `Ctrl+Shift+P`（Mac: `Cmd+Shift+P`）可快速搜索项目中的任意资源文件。
+**3. 场景预览快捷键**：在编辑器中按 `Ctrl+P`（Mac: `Cmd+P`）可运行预览，按 `Ctrl+Shift+P`（Mac: `Cmd+Shift+P`）可刷新已打开的预览窗口，无需重新编译。
 
 **4. 构建模板复用**：在 `settings/` 目录下创建 `builder.json` 可预设构建配置，团队成员共享该文件可以保持一致的构建参数，避免每次手动配置。
 
@@ -1035,21 +1035,65 @@ export class PlayerController extends Component {
 **获取组件的多种方式**：
 
 ```typescript
-// 获取自身组件
+// 1. 获取自身组件（最常用）
 this.getComponent(Sprite);
+// 等价写法：this.node.getComponent(Sprite);
 
-// 获取父节点组件
+// 2. 获取父节点组件
 this.node.parent.getComponent(UITransform);
 
-// 获取子节点组件
+// 3. 获取子节点组件（先按名字查子节点，再取组件）
 this.node.getChildByName('Label').getComponent(Label);
 
-// 获取子节点中第一个匹配的组件（递归）
+// 4. 从子节点（含自身，递归向下）中查找第一个匹配的组件
 this.node.getComponentInChildren(Animation);
 
-// 获取同节点上的所有同类型组件
+// 5. 从父节点（递归向上）中查找第一个匹配的组件
+//    注意：Node.getComponentInParent() 是 Cocos Creator 4.x 才有的 API，
+//    3.8.8 的 Node / Component 都没有这个方法，需要自行向上遍历：
+import { Node, Component } from 'cc';
+
+function getComponentInParent<T extends Component>(node: Node, type: new (...args: any[]) => T): T | null {
+    let cur: Node | null = node;   // 含自身；若想从父节点开始找，改成 node.parent
+    while (cur) {
+        const comp = cur.getComponent(type);
+        if (comp) return comp;
+        cur = cur.parent;          // 逐级向上
+    }
+    return null;
+}
+
+// 用法：
+const sprite = getComponentInParent(this.node, Sprite);
+
+// 6. 获取同节点上的所有同类型组件（返回数组）
 this.node.getComponents(Sprite);
+
+// 7. 从子节点（含自身，递归向下）获取所有同类型组件（返回数组）
+this.node.getComponentsInChildren(Animation);
 ```
+
+**注意事项**：
+
+1. **判空保护**：`getComponent()` 找不到组件时返回 `null`，直接调用其属性会报错。建议先判空：
+   ```typescript
+   const sprite = this.getComponent(Sprite);
+   if (sprite) {
+       // 安全使用
+   }
+   ```
+
+2. **组件必须已挂载**：`getComponent()` 只能获取节点上已经添加的组件。若组件尚未挂载，会返回 `null`。
+
+3. **递归查找有性能开销**：`getComponentInChildren` / `getComponentsInChildren` 以及向上遍历父节点都会遍历节点树，高频调用（如 `update()` 中）会影响性能。尽量在 `onLoad()` / `start()` 中一次性获取并缓存。
+
+4. **命名查找的脆弱性**：`getChildByName('Label')` 依赖子节点名称，节点改名或层级调整后容易失效，需保持命名稳定。
+
+5. **缓存结果**：在 `start()` 中缓存 `getComponent()` 的结果，避免在 `update()` 中重复调用，减少性能开销（同上文第 920 行“组件查找缓存”）。
+
+6. **向上遍历的注意点**：上面的 `getComponentInParent` 辅助函数从当前节点开始查找（含自身）。若希望先找父节点再向上，把 `cur = node` 改为 `cur = node.parent` 即可。注意区分查找起点，避免拿到自身组件。
+
+7. **泛型与字符串写法**：`getComponent` 支持传入组件类（`getComponent(Sprite)`）或类名字符串（`getComponent('Sprite')`）。类名写法适用于动态加载、字符串拼接的场景，但编译器无法做类型检查，易写错，推荐优先使用类。
 
 ### 3.3 生命周期回调
 
@@ -8619,12 +8663,18 @@ wx.login({
     }
 });
 
-// --- 获取用户信息（需用户授权） ---
-wx.getUserInfo({
+// --- 获取用户信息（需用户主动点击触发授权） ---
+// 注意：wx.getUserInfo 在新版基础库中已废弃，直接调用只会返回匿名用户信息。
+// 正确的做法是使用 wx.getUserProfile，且必须由用户点击按钮等交互主动触发。
+wx.getUserProfile({
+    desc: '用于展示游戏排行榜',
     success(res) {
         const userInfo = res.userInfo;
         console.log('昵称:', userInfo.nickName);
         console.log('头像:', userInfo.avatarUrl);
+    },
+    fail() {
+        console.log('用户拒绝了授权');
     }
 });
 
@@ -8989,7 +9039,7 @@ onLevelComplete() {
 | `E` | `E` | 旋转工具 |
 | `R` | `R` | 缩放工具 |
 | `F` | `F` | 聚焦选中节点 |
-| `Ctrl+Shift+F` | `Cmd+Shift+F` | 运行预览 |
+| `Ctrl+Shift+P` | `Cmd+Shift+P` | 刷新预览 |
 | `Ctrl+P` | `Cmd+P` | 播放/停止 |
 
 ### 调试技巧
