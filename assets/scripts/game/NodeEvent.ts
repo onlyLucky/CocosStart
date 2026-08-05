@@ -1,4 +1,6 @@
 import { _decorator, Component, Node, EventTouch, Input, input, KeyCode, EventKeyboard, EventMouse } from 'cc';
+import { GameEvent } from '../utils/GameEvent';
+
 const { ccclass, property } = _decorator;
 
 @ccclass('NodeEvent')
@@ -49,12 +51,16 @@ export class NodeEvent extends Component {
         switch (event.keyCode) {
             case KeyCode.ARROW_LEFT:
                 console.log('左箭头');
+                GameEvent.emit('ArrowLeft');
+                break;
                 break;
             case KeyCode.ARROW_RIGHT:
                 console.log('右箭头');
+                GameEvent.emit('ArrowRight');
                 break;
             case KeyCode.SPACE:
                 console.log('空格');
+                GameEvent.emit('Space');
                 break;
         }
     }
@@ -85,6 +91,10 @@ export class NodeEvent extends Component {
     onDestroy() {
         this.node.off(Node.EventType.TOUCH_START, this.onTouchStart, this);
         input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
+    }
+
+    onTapTapBtn(event: Event, data: string) {
+        console.log('TapTap 点击了按钮', event,data);
     }
 }
 

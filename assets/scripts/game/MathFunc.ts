@@ -1,4 +1,5 @@
 import { _decorator, Component, Node, Vec3, math } from 'cc';
+import { GameEvent } from '../utils/GameEvent';
 const { ccclass, property } = _decorator;
 
 // 向量运算
@@ -54,6 +55,32 @@ export class MathFunc extends Component {
 
     update(deltaTime: number) {
         
+    }
+
+    onLoad() {
+        console.log('[MathFunc] onLoad');
+        GameEvent.on('ArrowLeft', this.onArrowLeft, this);
+        GameEvent.on('ArrowRight', this.onArrowRight, this);
+        GameEvent.on('Space', this.onSpace, this);
+    }
+
+    onArrowLeft() {
+        console.log('[MathFunc] receive ArrowLeft');
+    }
+
+    onArrowRight() {
+        console.log('[MathFunc] receive ArrowRight');
+    }
+
+    onSpace() {
+        console.log('[MathFunc] receive Space');
+    }
+
+    onDestroy() {
+        console.log('[MathFunc] onDestroy');
+        GameEvent.off('ArrowLeft', this.onArrowLeft, this);
+        GameEvent.off('ArrowRight', this.onArrowRight, this);
+        GameEvent.off('Space', this.onSpace, this);
     }
 }
 

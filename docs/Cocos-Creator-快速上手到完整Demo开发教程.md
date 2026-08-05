@@ -1376,7 +1376,7 @@ export class EventBinding extends Component {
 ##### 2. `emit` / `dispatchEvent` —— 触发自定义事件
 
 ```typescript
-// 方式一：emit —— 向当前节点及所有子节点广播自定义事件（自下而上）
+// 方式一：emit —— 只通知"当前节点自身"注册的监听器（不传给子节点，也不向上冒泡）
 this.node.emit('my-event', arg1, arg2);
 
 // 方式二：dispatchEvent —— 主动派发并支持冒泡到父节点
@@ -1419,7 +1419,7 @@ onTap(event: Event) {
       （逐级冒泡，可通过 propagationStopped 中断）
 ```
 
-> 使用 `dispatchEvent` 且需要向下传递时，用 `emit` 即可向下广播；三者配合可以覆盖绝大多数场景。
+> **小结**：`emit` 只通知当前节点自身（用于同一节点上的多个脚本互相通信）；`dispatchEvent` 配合 `bubbles: true` 用于**向上冒泡**通知父节点；若需要**向下广播**给所有子节点，Cocos 没有内置 API，需手动遍历 `this.children` 后逐个 `emit`。三者（`on` / `emit` / `dispatchEvent`）配合可覆盖大多数场景。
 
 ##### 4. 在编辑器中绑定事件（Button 可视化绑定）
 
@@ -1447,6 +1447,38 @@ btn.clickEvents.push(new ComponentEvent({
     customEventData: 'hello',
 }));
 ```
+
+**项目实战案例：给「TapTap」按钮绑定点击事件**
+
+以项目中的 `TapTap` 按钮为例，完整流程如下：
+
+**第 1 步：在脚本中写好回调方法**
+
+回调方法形如 `方法名(event: Event, data: string)`，第一个参数是点击事件对象，第二个参数是你在编辑器里填的 `CustomEventData` 字符串：
+
+```typescript
+// scripts/game/NodeEvent.ts
+onTapTapBtn(event: Event, data: string) {
+    console.log('TapTap 点击了按钮', event, data);  // data = "hello"
+}
+```
+
+**第 2 步：在属性检查器中选中 Button 节点的 `cc.Button` 组件**
+
+在 **Click Events** 列表点击 `+` 号新增一项，然后依次填写：
+
+| 字段 | 本项目实际填写 | 说明 |
+|------|--------------|------|
+| Target | 拖入挂载 `NodeEvent` 脚本的节点 | 事件回调所在的脚本节点 |
+| Component | 选择 `NodeEvent` | 从该组件上找 `Handler` 方法 |
+| Handler | 选择 `onTapTapBtn` | 下拉框里会列出该组件所有可用方法 |
+| CustomEventData | 填 `hello` | 透传给回调的第二参数 `data` |
+
+**第 3 步：运行预览，点击按钮**
+
+控制台会打印 `TapTap 点击了按钮 [EventTouch] hello`，即 `event` 为点击事件、`data` 为填写的 `hello`。
+
+> **经验**：`CustomEventData` 可实现"同一个按钮绑定多个不同数据"，例如关卡按钮 `1/2/3` 复用同一个回调，根据 `data` 区分进入第几关；`target` 与 `component` 必须和回调真实所在脚本一致，否则 `Handler` 下拉框为空、点击无效。
 
 ### 3.6 定时器与延迟调用
 
