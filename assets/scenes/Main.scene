@@ -52,7 +52,7 @@
     },
     "autoReleaseAssets": false,
     "_globals": {
-      "__id__": 27
+      "__id__": 28
     },
     "_id": "4db0487d-5f5b-4d21-ba4e-1817e1e5db95"
   },
@@ -97,6 +97,9 @@
       },
       {
         "__id__": 26
+      },
+      {
+        "__id__": 27
       }
     ],
     "_prefab": null,
@@ -900,30 +903,42 @@
     "_id": "25CrTQwVhPUrXS8yA95lHN"
   },
   {
+    "__type__": "dda6cTU5GxGjJE864KlLTl/",
+    "_name": "",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "node": {
+      "__id__": 2
+    },
+    "_enabled": true,
+    "__prefab": null,
+    "_id": "716vKG2TpFF6q9W/VfNEyS"
+  },
+  {
     "__type__": "cc.SceneGlobals",
     "ambient": {
-      "__id__": 28
-    },
-    "shadows": {
       "__id__": 29
     },
-    "_skybox": {
+    "shadows": {
       "__id__": 30
     },
-    "fog": {
+    "_skybox": {
       "__id__": 31
     },
-    "octree": {
+    "fog": {
       "__id__": 32
     },
-    "skin": {
+    "octree": {
       "__id__": 33
     },
-    "lightProbeInfo": {
+    "skin": {
       "__id__": 34
     },
-    "postSettings": {
+    "lightProbeInfo": {
       "__id__": 35
+    },
+    "postSettings": {
+      "__id__": 36
     },
     "bakedWithStationaryMainLight": false,
     "bakedWithHighpLightmap": false

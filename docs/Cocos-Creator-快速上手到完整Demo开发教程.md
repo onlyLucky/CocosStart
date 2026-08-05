@@ -1482,7 +1482,11 @@ onTapTapBtn(event: Event, data: string) {
 
 ### 3.6 定时器与延迟调用
 
+Cocos 3.8.8 中 `Component` 自带一套定时器，会随组件销毁自动清理，是首选方式。
+
 ```typescript
+// ===== 方式一：Component 自带定时器（推荐） =====
+
 // 延迟执行（只执行一次）
 this.scheduleOnce(() => {
     console.log('1 秒后执行');
@@ -1491,21 +1495,41 @@ this.scheduleOnce(() => {
 // 重复执行
 this.schedule(() => {
     console.log('每秒执行一次');
-}, 1);  // 间隔 1 秒
+}, 1);  // interval 间隔 1 秒
 
-// 带重复次数的定时器
+// 带重复次数的定时器：每 0.5 秒执行一次，重复 4 次（共执行 5 次）
 this.schedule(() => {
     console.log('执行 5 次后自动停止');
-}, 0.5, 4);  // 间隔 0.5 秒，重复 4 次（总共 5 次）
+}, 0.5, 4);
 
-// 使用 setTimeout 风格（需要从 cc 导入）
-import { macro } from 'cc';
-macro.setTimeout(() => {
-    console.log('延迟 2 秒');
-}, 2000);  // 单位：毫秒
+// ===== 单独取消某一个 schedule =====
+// 注意：unschedule 必须传入"同一个函数引用"，所以不能写匿名函数，
+// 要先把回调存成变量/成员方法，否则无法取消。
+private _timerCb = () => {
+    console.log('这个定时器之后会被单独取消');
+};
+this.schedule(this._timerCb, 1);   // 启动一个定时器
+this.unschedule(this._timerCb);    // 只取消这一个，不影响其他定时器
 
-// 取消所有定时器
+// ===== 取消所有定时器 =====
 this.unscheduleAllCallbacks();
+
+// ===== 方式二：setTimeout / setInterval 风格 =====
+// 注意：Cocos 3.8.8 的 macro 对象只有常量，没有 setTimeout（那是 Cocos 2.x 的写法）。
+// 需要"延迟一次 + 可中途取消"的效果，用 scheduleOnce + unschedule 模拟即可：
+private _onceCb = () => {
+    console.log('延迟 2 秒执行（可取消）');
+};
+this.scheduleOnce(this._onceCb, 2);   // 相当于 setTimeout(2 秒)
+if (/* 某种条件，需要取消 */) {
+    this.unschedule(this._onceCb);     // 相当于 clearTimeout
+}
+
+// 若在某些平台确实要用全局 setTimeout，它会返回一个 id，用 clearTimeout 取消：
+const timerId = setTimeout(() => {
+    console.log('3 秒后执行（单位毫秒）');
+}, 3000);
+// clearTimeout(timerId);  // 取消该定时器
 ```
 
 ### 3.7 协程（Coroutine）
