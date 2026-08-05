@@ -1,34 +1,45 @@
-import { _decorator, Component } from 'cc';
+import { _decorator, Component, UITransform } from 'cc';
 const { ccclass } = _decorator;
 
 @ccclass('Lifecycle')
 export class Lifecycle extends Component {
 
+    private _speedX: number = 100;
+    private _dirX: number = 1;
+    private _moveDistance: number = 0;
+
+
     // 1. 最先调用，组件被加载时执行（只执行一次）
     //    此时场景中所有节点的 onLoad 不一定都执行完毕
     onLoad() {
         console.log('[Lifecycle] 1. onLoad: 组件加载');
+        let parentHalfWidth = this.node.parent.getComponent(UITransform).contentSize.width / 2;
+        let selfHalfWidth = this.node.getComponent(UITransform).contentSize.width / 2;
+        this._moveDistance = parentHalfWidth - selfHalfWidth;
     }
 
     // 2. onLoad 之后调用（只执行一次）
     //    此时所有节点的 onLoad 都已执行完毕，可以安全访问其他节点
     start() {
         console.log('[Lifecycle] 2. start: 开始');
+        console.log(this.node.position, )
     }
 
     // 3. 每帧调用，参数 deltaTime 是上一帧到当前帧的时间间隔（秒）
     update(deltaTime: number) {
         // 移动逻辑等
+        this.handleBlockMove(deltaTime);
+    }
+
+    handleBlockMove(deltaTime){
+        if(this.node.position.x < -this._moveDistance || this.node.position.x > this._moveDistance){
+            this._dirX *= -1;
+        }
         this.node.setPosition(
-            this.node.position.x + 100 * deltaTime,
+            this.node.position.x + this._speedX * this._dirX * deltaTime,
             this.node.position.y,
             this.node.position.z
         );
-    }
-
-    // 4. 每帧在 update 之后调用
-    lateUpdate(deltaTime: number) {
-        // 适合在 update 之后做跟随、相机跟踪等
     }
 
     // 5. 组件被销毁时调用
