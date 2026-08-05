@@ -1181,11 +1181,11 @@ this.node.eulerAngles;  // Vec3
 this.node.setScale(1.5, 1.5, 1);
 this.node.scale;  // Vec3
 
-// 不透明度
+// 不透明度(节点存在Sprite组件)
 const sprite = this.node.getComponent(Sprite);
 sprite.color = new Color(255, 255, 255, 128);  // RGBA，128 为半透明
 
-// 一次性设置透明度
+// 一次性设置透明度(节点存在UIOpacity组件)
 const uiOpacity = this.node.getComponent(UIOpacity);  // 需要先添加 UIOpacity 组件
 uiOpacity.opacity = 128;  // 0-255
 ```

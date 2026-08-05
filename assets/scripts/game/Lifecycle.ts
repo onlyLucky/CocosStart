@@ -1,4 +1,4 @@
-import { _decorator, Component, UITransform } from 'cc';
+import { _decorator, Component, UITransform, Sprite, Color } from 'cc';
 const { ccclass } = _decorator;
 
 @ccclass('Lifecycle')
@@ -22,7 +22,9 @@ export class Lifecycle extends Component {
     //    此时所有节点的 onLoad 都已执行完毕，可以安全访问其他节点
     start() {
         console.log('[Lifecycle] 2. start: 开始');
-        console.log(this.node.position, )
+        // 不透明度
+        const sprite = this.node.getComponent(Sprite);
+        sprite.color = new Color(255, 255, 255, 128);  // RGBA，128 为半透明
     }
 
     // 3. 每帧调用，参数 deltaTime 是上一帧到当前帧的时间间隔（秒）
