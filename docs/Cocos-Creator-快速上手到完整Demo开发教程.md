@@ -53,11 +53,10 @@
       - [节点系统事件（Node.EventType）](#节点系统事件nodeeventtype)
       - [全局输入事件（Input.EventType）](#全局输入事件inputeventtype)
       - [事件绑定完整示例](#事件绑定完整示例)
-    - [3.9 手势识别系统](#39-手势识别系统)
-    - [3.10 统一输入管理器（跨平台输入兼容）](#310-统一输入管理器跨平台输入兼容)
-    - [3.11 键盘按键完整对照表](#311-键盘按键完整对照表)
-    - [3.12 系统事件与生命周期](#312-系统事件与生命周期)
-    - [3.13 装饰器模式与高级属性](#313-装饰器模式与高级属性)
+    - [3.9 统一输入管理器（跨平台输入兼容）](#39-统一输入管理器跨平台输入兼容)
+    - [3.10 键盘按键完整对照表](#310-键盘按键完整对照表)
+    - [3.11 系统事件与生命周期](#311-系统事件与生命周期)
+    - [3.12 装饰器模式与高级属性](#312-装饰器模式与高级属性)
     - [3.14 模块化与代码组织](#314-模块化与代码组织)
     - [3.15 代码调试与错误处理](#315-代码调试与错误处理)
     - [本章小技巧](#本章小技巧-2)
@@ -1605,7 +1604,7 @@ tween(this.node)
 #### 事件绑定完整示例
 
 ```typescript
-import { _decorator, Component, Input, EventTouch, EventMouse, EventKeyboard, KeyCode, input } from 'cc';
+import { _decorator, Component, Input, EventTouch, EventMouse, EventKeyboard, KeyCode, input, Node } from 'cc';
 const { ccclass } = _decorator;
 
 @ccclass('InputExample')
@@ -1692,178 +1691,7 @@ export class InputExample extends Component {
 }
 ```
 
-### 3.9 手势识别系统
-
-移动端需要处理多点触摸、手势识别等复杂交互。
-
-```typescript
-// GestureRecognizer.ts
-import { _decorator, Component, EventTouch, Vec2 } from 'cc';
-const { ccclass, property } = _decorator;
-
-export enum GestureType {
-    TAP,            // 点击
-    DOUBLE_TAP,     // 双击
-    LONG_PRESS,     // 长按
-    SWIPE_LEFT,     // 左滑
-    SWIPE_RIGHT,    // 右滑
-    SWIPE_UP,       // 上滑
-    SWIPE_DOWN,     // 下滑
-    PINCH,          // 双指缩放
-    DRAG,           // 拖拽
-}
-
-export interface GestureEvent {
-    type: GestureType;
-    position: Vec2;
-    delta?: Vec2;
-    scale?: number;
-    duration?: number;
-}
-
-@ccclass('GestureRecognizer')
-export class GestureRecognizer extends Component {
-    @property doubleTapInterval: number = 0.3;
-    @property longPressDuration: number = 0.5;
-    @property swipeMinDistance: number = 50;
-
-    onGesture: (event: GestureEvent) => void;
-
-    private _touchStartPos: Vec2 = new Vec2();
-    private _touchStartTime: number = 0;
-    private _lastTapTime: number = 0;
-    private _lastTapPos: Vec2 = new Vec2();
-    private _isDragging: boolean = false;
-    private _isLongPress: boolean = false;
-    private _longPressTimer: number = 0;
-    private _touches: Map<number, Vec2> = new Map();
-    private _prevPinchDist: number = 0;
-
-    onLoad() {
-        this.node.on(Node.EventType.TOUCH_START, this.onTouchStart, this);
-        this.node.on(Node.EventType.TOUCH_MOVE, this.onTouchMove, this);
-        this.node.on(Node.EventType.TOUCH_END, this.onTouchEnd, this);
-        this.node.on(Node.EventType.TOUCH_CANCEL, this.onTouchCancel, this);
-    }
-
-    onTouchStart(event: EventTouch) {
-        const pos = event.getUILocation();
-        this._touches.set(event.getID(), new Vec2(pos.x, pos.y));
-
-        if (this._touches.size === 1) {
-            this._touchStartPos.set(pos.x, pos.y);
-            this._touchStartTime = Date.now();
-            this._isDragging = false;
-            this._isLongPress = false;
-            this._longPressTimer = 0;
-        } else if (this._touches.size === 2) {
-            this._prevPinchDist = this._getPinchDist();
-        }
-    }
-
-    onTouchMove(event: EventTouch) {
-        const pos = event.getUILocation();
-        this._touches.set(event.getID(), new Vec2(pos.x, pos.y));
-
-        if (this._touches.size === 1) {
-            const totalDelta = Vec2.distance(new Vec2(pos.x, pos.y), this._touchStartPos);
-            if (totalDelta > 10 && !this._isDragging) {
-                this._isDragging = true;
-                this._isLongPress = false;
-            }
-            if (this._isDragging) {
-                this.onGesture?.({
-                    type: GestureType.DRAG,
-                    position: new Vec2(pos.x, pos.y),
-                    delta: new Vec2(event.getDelta().x, event.getDelta().y),
-                });
-            }
-        } else if (this._touches.size === 2) {
-            const dist = this._getPinchDist();
-            this.onGesture?.({
-                type: GestureType.PINCH,
-                position: this._getPinchCenter(),
-                scale: dist / Math.max(this._prevPinchDist, 1),
-            });
-            this._prevPinchDist = dist;
-        }
-    }
-
-    onTouchEnd(event: EventTouch) {
-        this._touches.delete(event.getID());
-
-        if (this._touches.size === 0 && !this._isDragging) {
-            const elapsed = (Date.now() - this._touchStartTime) / 1000;
-            const pos = event.getUILocation();
-            const endPos = new Vec2(pos.x, pos.y);
-
-            if (this._isLongPress) return;
-
-            if (elapsed < this.longPressDuration) {
-                const timeSinceLast = (Date.now() - this._lastTapTime) / 1000;
-                if (timeSinceLast < this.doubleTapInterval && Vec2.distance(this._lastTapPos, endPos) < 30) {
-                    this.onGesture?.({ type: GestureType.DOUBLE_TAP, position: endPos });
-                    this._lastTapTime = 0;
-                } else {
-                    const tapPos = endPos.clone();
-                    this.scheduleOnce(() => {
-                        this.onGesture?.({ type: GestureType.TAP, position: tapPos });
-                    }, this.doubleTapInterval);
-                }
-                this._lastTapTime = Date.now();
-                this._lastTapPos = endPos;
-            }
-
-            // 滑动检测
-            const swipeDelta = Vec2.distance(endPos, this._touchStartPos);
-            if (swipeDelta > this.swipeMinDistance) {
-                const dx = endPos.x - this._touchStartPos.x;
-                const dy = endPos.y - this._touchStartPos.y;
-                if (Math.abs(dx) > Math.abs(dy)) {
-                    this.onGesture?.({ type: dx > 0 ? GestureType.SWIPE_RIGHT : GestureType.SWIPE_LEFT, position: endPos });
-                } else {
-                    this.onGesture?.({ type: dy > 0 ? GestureType.SWIPE_UP : GestureType.SWIPE_DOWN, position: endPos });
-                }
-            }
-        }
-        if (this._touches.size < 2) this._prevPinchDist = 0;
-    }
-
-    onTouchCancel(event: EventTouch) {
-        this._touches.delete(event.getID());
-        this._isDragging = false;
-        this._isLongPress = false;
-    }
-
-    update(dt: number) {
-        if (this._touches.size === 1 && !this._isDragging && !this._isLongPress) {
-            this._longPressTimer += dt;
-            if (this._longPressTimer >= this.longPressDuration) {
-                this._isLongPress = true;
-                this.onGesture?.({ type: GestureType.LONG_PRESS, position: this._touchStartPos.clone(), duration: this._longPressTimer });
-            }
-        }
-    }
-
-    private _getPinchDist(): number {
-        const pts = Array.from(this._touches.values());
-        return pts.length < 2 ? 0 : Vec2.distance(pts[0], pts[1]);
-    }
-    private _getPinchCenter(): Vec2 {
-        const pts = Array.from(this._touches.values());
-        return pts.length < 2 ? new Vec2() : new Vec2((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
-    }
-
-    onDestroy() {
-        this.node.off(Node.EventType.TOUCH_START, this.onTouchStart, this);
-        this.node.off(Node.EventType.TOUCH_MOVE, this.onTouchMove, this);
-        this.node.off(Node.EventType.TOUCH_END, this.onTouchEnd, this);
-        this.node.off(Node.EventType.TOUCH_CANCEL, this.onTouchCancel, this);
-    }
-}
-```
-
-### 3.10 统一输入管理器（跨平台输入兼容）
+### 3.9 统一输入管理器（跨平台输入兼容）
 
 移动端和 PC 端的输入差异很大，以下管理器统一两端接口，一套代码同时兼容：
 
@@ -1983,7 +1811,7 @@ export class UnifiedInputManager extends Component {
 }
 ```
 
-### 3.11 键盘按键完整对照表
+### 3.10 键盘按键完整对照表
 
 ```
 // ===== 字母键 =====
@@ -2021,7 +1849,7 @@ export class UnifiedInputManager extends Component {
 // KeyCode.NUM_DIVIDE(/) / NUM_DECIMAL(.) / NUM_ENTER
 ```
 
-### 3.12 系统事件与生命周期
+### 3.11 系统事件与生命周期
 
 除了组件生命周期，游戏本身也有应用级别的生命周期，处理前后台切换至关重要。
 
@@ -2073,7 +1901,7 @@ export class AppLifecycle extends Component {
 }
 ```
 
-### 3.13 装饰器模式与高级属性
+### 3.12 装饰器模式与高级属性
 
 Cocos Creator 使用 TypeScript 装饰器来声明组件属性，理解装饰器是进阶开发的关键。
 
@@ -2184,7 +2012,7 @@ export class PropertyDemo extends Component {
 }
 ```
 
-### 3.14 模块化与代码组织
+### 3.13 模块化与代码组织
 
 **单例模式（Singleton）**：最常用的全局管理器模式
 
@@ -2287,7 +2115,7 @@ EventBus.on('score_changed', (score: number) => {
 EventBus.emit('score_changed', 100);
 ```
 
-### 3.15 代码调试与错误处理
+### 3.14 代码调试与错误处理
 
 **全局错误捕获**：
 
