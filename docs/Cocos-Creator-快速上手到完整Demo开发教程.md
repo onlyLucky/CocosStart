@@ -57,8 +57,8 @@
     - [3.10 键盘按键完整对照表](#310-键盘按键完整对照表)
     - [3.11 系统事件与生命周期](#311-系统事件与生命周期)
     - [3.12 装饰器模式与高级属性](#312-装饰器模式与高级属性)
-    - [3.14 模块化与代码组织](#314-模块化与代码组织)
-    - [3.15 代码调试与错误处理](#315-代码调试与错误处理)
+    - [3.13 模块化与代码组织](#313-模块化与代码组织)
+    - [3.14 代码调试与错误处理](#314-代码调试与错误处理)
     - [本章小技巧](#本章小技巧-2)
   - [第四章：UI 系统](#第四章ui-系统)
     - [4.1 UI 组件概览](#41-ui-组件概览)
@@ -1929,7 +1929,7 @@ export class EditorPreview extends Component {
 export class Player extends Component {
 }
 
-// 4. @menu: 在组件菜单中分组
+// 4. @menu: 在组件菜单中分组 （属性检查器，添加组件）
 @ccclass('UIHelper')
 @menu('Custom/UI/UIHelper')  // 在组件添加菜单中显示为 Custom > UI > UIHelper
 export class UIHelper extends Component {
@@ -1986,7 +1986,7 @@ export class PropertyDemo extends Component {
 
     // 只读属性
     @property({ readonly: true })  // 编辑器中不可修改
-    uuid: string = '';
+    uItemId: string = 't10';
 
     // 属性分组
     @property({ group: { name: '战斗属性', id: '1' } })
